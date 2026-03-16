@@ -7,6 +7,15 @@ import { FBXObject } from './fbxobject';
 import { FBXProperty } from './fbxproperty';
 import { FBXSurfaceMaterial } from './fbxsurfacematerial';
 
+export enum RotationOrder {
+	XYZ = 0,
+	XZY,
+	YZX,
+	YXZ,
+	ZXY,
+	ZYX,
+}
+
 export class FBXNode extends FBXObject {
 	#parent: FBXNode | null = null;
 	#childs = new Set<FBXNode>();
@@ -14,6 +23,7 @@ export class FBXNode extends FBXObject {
 	#nodeAttribute?: FBXNodeAttribute;
 	#inheritType = FBX_INHERIT_TYPE_PARENT_SCALING_FIRST;
 	#show;
+	#rotationOrder: RotationOrder = RotationOrder.XYZ;
 	#localTranslation: FBXProperty;
 	#localRotation: FBXProperty;
 	#localScaling: FBXProperty;

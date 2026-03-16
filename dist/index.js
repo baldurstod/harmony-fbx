@@ -2986,20 +2986,19 @@ function exportObjects(fbxFile, scene) {
         alreadyExported: new Set(),
     };
     for (let child of scene.rootNode.childs) {
-        exportObject(fbxFile, child, context /*nodesReferences, nodesConnections, alreadyExported*/);
+        exportObject(fbxFile, child, context);
     }
     for (let object of scene.objects) {
-        exportObject(fbxFile, object, context /*nodesReferences, nodesConnections, alreadyExported*/);
+        exportObject(fbxFile, object, context);
     }
     for (;;) {
-        //let nodesReferences2 = new Set();
         const context2 = {
             nodesReferences: new Set(),
             nodesConnections: context.nodesConnections,
             alreadyExported: context.alreadyExported,
         };
         for (let child of context.nodesReferences) {
-            exportObject(fbxFile, child, context2 /*nodesReferences2, nodesConnections, alreadyExported*/);
+            exportObject(fbxFile, child, context2);
         }
         if (context2.nodesReferences.size == 0) {
             break;
@@ -3008,22 +3007,21 @@ function exportObjects(fbxFile, scene) {
     }
     createConnections(fbxFile, context.nodesConnections);
 }
-function exportObject(fbxFile, object, context /*nodesReferences, nodesConnections, alreadyExported*/) {
+function exportObject(fbxFile, object, context) {
     if (context.alreadyExported.has(object)) {
         return;
     }
     switch (true) {
         case object.isFBXNode:
-            exportNode(fbxFile, object, context /*nodesReferences, nodesConnections, alreadyExported*/);
+            exportNode(fbxFile, object, context);
             break;
         case object.isFBXObject:
-            exportObject2(fbxFile, object, context /*nodesReferences, nodesConnections*/);
+            exportObject2(fbxFile, object, context);
             break;
         default:
             console.log(object);
             throw 'Trying to export an unknown object';
     }
-    context.alreadyExported.add(object);
 }
 function exportObject2(fbxFile, object, context) {
     exportObjectPropertiesConnections(fbxFile, object, context);
@@ -3062,11 +3060,12 @@ function exportObject2(fbxFile, object, context) {
             console.log(object);
             throw 'Export of this object is missing';
     }
+    context.alreadyExported.add(object);
 }
 function exportObjectPropertiesConnections(fbxFile, fbxObject, context) {
     exportPropertiesConnections(fbxFile, fbxObject.rootProperty, context);
 }
-function exportPropertiesConnections(fbxFile, fbxProperty, context /*nodesReferences, nodesConnections*/) {
+function exportPropertiesConnections(fbxFile, fbxProperty, context) {
     fbxProperty.srcObjects.forEach(object => {
         const parentObject = fbxProperty.getParentObject();
         if (!parentObject) {
@@ -3081,15 +3080,15 @@ function exportPropertiesConnections(fbxFile, fbxProperty, context /*nodesRefere
     if (fbxProperty.isCompound()) {
         for (const [key, value] of fbxProperty.value) {
             //console.log(key, value);
-            exportPropertiesConnections(fbxFile, value, context /*nodesReferences, nodesConnections*/);
+            exportPropertiesConnections(fbxFile, value, context);
         }
     }
 }
-function exportNode(fbxFile, node, context /*nodesReferences, nodesConnections, alreadyExported*/) {
+function exportNode(fbxFile, node, context) {
     if (context.alreadyExported.has(node)) {
         return;
     }
-    exportObjectPropertiesConnections(fbxFile, node, context /*nodesReferences, nodesConnections*/);
+    exportObjectPropertiesConnections(fbxFile, node, context);
     if (node.nodeAttribute) {
         let nodeAttribute = node.nodeAttribute;
         switch (true) {
@@ -3111,8 +3110,9 @@ function exportNode(fbxFile, node, context /*nodesReferences, nodesConnections, 
         throw 'nodeAttribute is null ' + node.id;
     }
     for (let child of node.childs) {
-        exportNode(fbxFile, child, context /*nodesReferences, nodesConnections, alreadyExported*/);
+        exportNode(fbxFile, child, context);
     }
+    context.alreadyExported.add(node);
 }
 function exportMeshNode(fbxFile, node, context) {
     // Add the materials for writing
@@ -3147,7 +3147,7 @@ function exportCameraNode(fbxFile, node, context) {
 function createConnection(src, dst, target) {
     return { source: src.id, destination: dst.id, target: target };
 }
-function exportSurfacePhongObject(fbxFile, fbxSurfacePhong, context /*, nodesReferences, nodesConnections*/) {
+function exportSurfacePhongObject(fbxFile, fbxSurfacePhong, context) {
     let objectsRecord = fbxFile.getRecordByName(FBX_RECORD_NAME_OBJECTS);
     let propertyNames = ['diffuse'];
     for (let propertyName of propertyNames) {
@@ -3162,7 +3162,7 @@ function exportSurfacePhongObject(fbxFile, fbxSurfacePhong, context /*, nodesRef
     }
     objectsRecord.addChild(fbxSurfaceMaterialToRecord(fbxSurfacePhong));
 }
-function exportFBXTexture(fbxFile, fbxTexture, context /*, nodesReferences, nodesConnections*/) {
+function exportFBXTexture(fbxFile, fbxTexture, context) {
     let objectsRecord = fbxFile.getRecordByName(FBX_RECORD_NAME_OBJECTS);
     let textureMedia = fbxTexture.media;
     if (textureMedia) {
@@ -3175,7 +3175,7 @@ function exportFBXVideo(fbxFile, fbxVideo) {
     let objectsRecord = fbxFile.getRecordByName(FBX_RECORD_NAME_OBJECTS);
     objectsRecord.addChild(createVideoRecord(fbxVideo));
 }
-function exportFBXSkin(fbxFile, fbxSkin, context /*, nodesReferences, nodesConnections*/) {
+function exportFBXSkin(fbxFile, fbxSkin, context) {
     let objectsRecord = fbxFile.getRecordByName(FBX_RECORD_NAME_OBJECTS);
     fbxSkin.clusters.forEach(cluster => {
         context.nodesReferences.add(cluster);
@@ -3183,10 +3183,12 @@ function exportFBXSkin(fbxFile, fbxSkin, context /*, nodesReferences, nodesConne
     });
     objectsRecord.addChild(fbxSkinToRecord(fbxSkin));
 }
-function exportFBXCluster(fbxFile, fbxCluster, context /*, nodesReferences, nodesConnections*/) {
+function exportFBXCluster(fbxFile, fbxCluster, context) {
+    /*
     if (fbxCluster.indexes.length == 0) {
         return;
     }
+    */
     let objectsRecord = fbxFile.getRecordByName(FBX_RECORD_NAME_OBJECTS);
     if (fbxCluster.link) {
         context.nodesReferences.add(fbxCluster.link);
