@@ -1,18 +1,13 @@
-import { inflate } from 'pako';
 import { BinaryReader } from 'harmony-binary-reader';
-import { FBX_DATA_TYPE_INT_8, FBX_DATA_TYPE_DOUBLE, FBX_DATA_TYPE_FLOAT, FBX_DATA_TYPE_INT_32, FBX_DATA_TYPE_INT_64, FBX_DATA_TYPE_RAW, FBX_DATA_TYPE_STRING, FBX_DATA_TYPE_INT_16, FBX_DATA_TYPE_ARRAY_INT_8, FBX_DATA_TYPE_ARRAY_DOUBLE, FBX_DATA_TYPE_ARRAY_FLOAT, FBX_DATA_TYPE_ARRAY_INT_32, FBX_DATA_TYPE_ARRAY_INT_64, FBX_DATA_LEN, FBX_BINARY_MAGIC, FbxType } from './constants';
+import { inflate } from 'pako';
+import { FBX_BINARY_MAGIC, FBX_DATA_LEN, FBX_DATA_TYPE_ARRAY_DOUBLE, FBX_DATA_TYPE_ARRAY_FLOAT, FBX_DATA_TYPE_ARRAY_INT_32, FBX_DATA_TYPE_ARRAY_INT_64, FBX_DATA_TYPE_ARRAY_INT_8, FBX_DATA_TYPE_DOUBLE, FBX_DATA_TYPE_FLOAT, FBX_DATA_TYPE_INT_16, FBX_DATA_TYPE_INT_32, FBX_DATA_TYPE_INT_64, FBX_DATA_TYPE_INT_8, FBX_DATA_TYPE_RAW, FBX_DATA_TYPE_STRING, FbxType } from './constants';
 import { FBXFile } from './model/fbxfile';
-import { FBXProperty } from './model/fbxproperty';
 import { FBXRecord } from './model/fbxrecord';
 import { FBXRecordProperty } from './model/fbxrecordproperty';
 
 export class FBXImporter extends EventTarget {
-	//#reader;
-	constructor() {
-		super();
-	}
 
-	parse(buffer: Uint8Array) {
+	static parse(buffer: Uint8Array) {
 		let reader = new BinaryReader(buffer);
 		if (FBXImporter.#isBinary(reader)) {
 			return FBXImporter.#parseBinary(reader);
