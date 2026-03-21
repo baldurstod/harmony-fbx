@@ -1,5 +1,5 @@
 import { createFBXRecord, createFBXRecordSingleInt32, createFBXRecordDoubleArray, createFBXRecordInt32Array, createFBXRecordSingleString } from '../utils/createfbxrecord';
-import { createStringProperty, createInt64Property, createInt32Property } from '../utils/createfbxproperty';
+import { createStringProperty, createInt64Property, createInt32Property, createNameClassProperty } from '../utils/createfbxproperty';
 import { FBX_GEOMETRY_VERSION, FBX_GEOMETRY_MATERIAL_VERSION, FBX_GEOMETRY_LAYER_VERSION, FBX_GEOMETRY_UV_VERSION } from '../constants';
 import { FBXMesh } from '../model/fbxmesh';
 
@@ -79,7 +79,7 @@ export function fbxMeshToRecord(fbxMesh: FBXMesh) {
 		],
 		properties: [
 			createInt64Property(fbxMesh.id),
-			createStringProperty(fbxMesh.name + '\x00\x01Geometry'),
+			createNameClassProperty(fbxMesh.name, 'Geometry'),
 			createStringProperty('Mesh'),
 		],
 	});

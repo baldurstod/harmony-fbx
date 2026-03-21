@@ -15,11 +15,13 @@ export function exportTextFile(fbxFile: FBXFile): string {
 
 	let doc: string[] = [];
 
+	doc = doc.concat('; FBX 7.7.0 project file');
+	doc = doc.concat('; ----------------------------------------------------');
+	doc = doc.concat('');
+
 	for (let child of fbxFile.childs) {
 		doc = doc.concat(exportTextRecord({ tabs: 0 }, child, version));
 	}
-
-	console.info(fbxFile.childs);
 
 	return doc.join('\n');
 }
@@ -63,6 +65,35 @@ function exportTextRecord(context: ExportContext, fbxRecord: FBXRecord, version:
 					startLine += ' ';
 				}
 				startLine += property.value;
+				break;
+			case FbxType.Int8Array:
+			case FbxType.Int32Array:
+			case FbxType.Int64Array:
+			case FbxType.DoubleArray:
+			case FbxType.FloatArray:
+				if (property.value.length === 0) {
+					// Remove empty arrays
+					return [];
+				}
+
+				startLine += ` *${property.value.length} {`;
+				ret.push(startLine);
+				startLine = newLine(context.tabs + 1) + 'a: ';
+
+				for (let i = 0, len = property.value.length; i < len; i++) {
+					startLine += property.value[i];
+					if (i < len - 1) {
+						startLine += ',';
+					}
+
+					if (startLine.length > 2000) {
+						ret.push(startLine);
+						startLine = '';
+					}
+				}
+				ret.push(startLine);
+
+				startLine = newLine(context.tabs) + '}';
 				break;
 			case FbxType.String:
 				startLine += ' ';
