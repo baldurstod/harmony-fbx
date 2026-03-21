@@ -143,8 +143,15 @@ function exportRecordProperty(writer: BinaryReader, fbxProperty: FBXRecordProper
 			writer.setBytes(fbxProperty.value);
 			break;
 		case FBX_DATA_TYPE_STRING:
-			writer.setUint32(fbxProperty.value.length);
-			writer.setString(fbxProperty.value);
+			if (typeof fbxProperty.value === 'string') {
+				writer.setUint32(fbxProperty.value.length);
+				writer.setString(fbxProperty.value);
+			} else {
+				// Name / class coumpound
+				const value = fbxProperty.value.name + '\x00\x01' + fbxProperty.value.className;
+				writer.setUint32(value.length);
+				writer.setString(value);
+			}
 			break;
 		case FBX_DATA_TYPE_ARRAY_INT_8:
 		case FBX_DATA_TYPE_ARRAY_DOUBLE:
@@ -247,10 +254,21 @@ function getRecordPropertiesSize(fbxRecord: FBXRecord) {
 				size += FBX_DATA_LEN.get(property.type) as number;
 				break;
 			case FBX_DATA_TYPE_RAW:
-			case FBX_DATA_TYPE_STRING:
 				++size//Typecode
 				size += 4;//string len
 				size += property.value.length;
+				break;
+			case FBX_DATA_TYPE_STRING:
+				if (typeof property.value === 'string') {
+					++size//Typecode
+					size += 4;//string len
+					size += property.value.length;
+				} else {
+					// Name / class coumpound
+					++size//Typecode
+					size += 4;//string len
+					size += property.value.name.length + property.value.className.length + 2/* Add :: */;
+				}
 				break;
 			case FBX_DATA_TYPE_ARRAY_INT_8:
 			case FBX_DATA_TYPE_ARRAY_DOUBLE:

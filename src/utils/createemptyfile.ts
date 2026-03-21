@@ -2,8 +2,8 @@ import { FBX_HEADER_VERSION, FBX_KTIME, FBX_SCENEINFO_VERSION, FBX_TEMPLATES_VER
 import { FBX_RECORD_NAME_TAKES } from '../consts/recordsname';
 import { FBXFile } from '../model/fbxfile';
 import { FBXRecord } from '../model/fbxrecord';
-import { createInt64Property, createStringProperty } from './createfbxproperty';
-import { createFBXRecord, createFBXRecordMultipleStrings, createFBXRecordSingleInt32, createFBXRecordSingleInt64, createFBXRecordSingleString, fbxNameClass } from './createfbxrecord';
+import { createInt64Property, createNameClassProperty, createStringProperty } from './createfbxproperty';
+import { createFBXRecord, createFBXRecordMultipleStrings, createFBXRecordSingleInt32, createFBXRecordSingleInt64, createFBXRecordSingleString } from './createfbxrecord';
 import { createPColorRGB, createPDouble, createPEnum, createPInteger, createPObject, createPString, createPTime } from './createprecord';
 
 
@@ -47,7 +47,7 @@ export function createHeaderExtensionRecord(fbxFile: FBXFile, creator: string, a
 			createFBXRecordSingleString('Creator', creator),
 			createFBXRecord('SceneInfo', {
 				properties: [
-					createStringProperty(fbxNameClass('GlobalInfo', 'SceneInfo')),
+					createNameClassProperty('GlobalInfo', 'SceneInfo'),
 					createStringProperty('UserData'),
 				],
 				childs: [

@@ -31,9 +31,11 @@ export function createFBXRecord(name: string, options?: { [key: string]: any } /
 	return fbxRecord;
 }
 
+/*
 export function fbxNameClass(name: string, className: string) {
 	return name + '\x00\x01' + className;
 }
+*/
 
 export function createFBXRecordSingle(name: string, type: FbxType, value: any) {
 	let fbxRecord = new FBXRecord(name);
