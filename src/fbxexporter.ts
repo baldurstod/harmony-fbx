@@ -38,8 +38,8 @@ function checkFile(fbxFile: FBXFile) {
 		}
 	}
 
-	formatCreationTimeRecord(fbxFile);
-	formatFileIdRecord(fbxFile);
+	//formatCreationTimeRecord(fbxFile);
+	//formatFileIdRecord(fbxFile);
 }
 
 function exportBinaryFile(writer: BinaryReader, fbxFile: FBXFile): ArrayBuffer {

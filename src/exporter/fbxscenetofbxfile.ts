@@ -47,7 +47,7 @@ export function fbxSceneToFBXFile(scene: FBXScene, creator = 'harmony-fbx', appV
 	fbxFile.version = 7400;
 
 	fbxFile.addChild(createHeaderExtensionRecord(fbxFile, creator, appVendor, appName, appVersion));
-	fbxFile.addChild(createFBXRecordSingleString(FBX_RECORD_NAME_CREATOR, creator));
+	//fbxFile.addChild(createFBXRecordSingleString(FBX_RECORD_NAME_CREATOR, creator));
 	fbxFile.addChild(exportFBXGlobalSettings(scene.globalSettings));
 	fbxFile.addChild(exportFBXScene(scene));
 	fbxFile.addChild(createFBXRecord(FBX_RECORD_NAME_REFERENCES));//TODO ?
