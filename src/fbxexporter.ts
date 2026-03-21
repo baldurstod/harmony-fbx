@@ -1,5 +1,6 @@
 import { BinaryReader } from 'harmony-binary-reader';
 import { FBX_BINARY_MAGIC, FBX_DATA_LEN, FBX_DATA_TYPE_ARRAY_DOUBLE, FBX_DATA_TYPE_ARRAY_FLOAT, FBX_DATA_TYPE_ARRAY_INT_32, FBX_DATA_TYPE_ARRAY_INT_64, FBX_DATA_TYPE_ARRAY_INT_8, FBX_DATA_TYPE_DOUBLE, FBX_DATA_TYPE_FLOAT, FBX_DATA_TYPE_INT_16, FBX_DATA_TYPE_INT_32, FBX_DATA_TYPE_INT_64, FBX_DATA_TYPE_INT_8, FBX_DATA_TYPE_RAW, FBX_DATA_TYPE_STRING } from './constants';
+import { exportTextFile } from './exporter/export';
 import { FBXFile } from './model/fbxfile';
 import { FBXRecord } from './model/fbxrecord';
 import { FBXRecordProperty } from './model/fbxrecordproperty';
@@ -21,6 +22,12 @@ export class FBXExporter {
 		let writer = new BinaryReader(new Uint8Array(size));
 
 		return exportBinaryFile(writer, fbxFile);
+	}
+
+	static exportText(fbxFile: FBXFile): string {
+		checkFile(fbxFile);
+
+		return exportTextFile(fbxFile);
 	}
 }
 

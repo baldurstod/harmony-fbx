@@ -1,9 +1,9 @@
-import { fbxPropertyToRecord } from './fbxpropertytorecord';
-import { createFBXRecord, createFBXRecordSingleInt32, createFBXRecordSingleInt8, createFBXRecordSingleString } from '../utils/createfbxrecord';
-import { createStringProperty, createInt64Property, createInt16Property } from '../utils/createfbxproperty';
-import { createPBool, createPEnum, createPVector3D, createPInteger, createPDouble } from '../utils/createprecord';
 import { FBX_MODELS_VERSION } from '../constants';
 import { FBXNode } from '../model/fbxnode';
+import { createInt16Property, createInt64Property, createNameClassProperty, createStringProperty } from '../utils/createfbxproperty';
+import { createFBXRecord, createFBXRecordSingleInt32, createFBXRecordSingleInt8, createFBXRecordSingleString } from '../utils/createfbxrecord';
+import { createPBool, createPDouble, createPEnum, createPInteger, createPVector3D } from '../utils/createprecord';
+import { fbxPropertyToRecord } from './fbxpropertytorecord';
 
 export function fbxNodeToRecord(fbxNode: FBXNode, type = '') {
 	return createFBXRecord('Model', {
@@ -77,7 +77,7 @@ export function fbxNodeToRecord(fbxNode: FBXNode, type = '') {
 		],
 		properties: [
 			createInt64Property(fbxNode.id),//TODO
-			createStringProperty(fbxNode.name + '\x00\x01Model'),
+			createNameClassProperty(fbxNode.name, 'Model'),
 			createStringProperty(type),
 		],
 	});

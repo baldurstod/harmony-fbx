@@ -4,9 +4,16 @@
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "scripts": {
+    "lint": "clear && npx eslint ./src/",
+    "test": "clear && rollup -c && node test/test.js",
+    "test_import": "clear && node test/test_import.js",
+    "test_create": "clear && node test/test_create.js"
+  },
   "dependencies": {
     "gl-matrix": "^3.4.3",
     "harmony-binary-reader": "github:baldurstod/harmony-binary-reader",
+    "harmony-utils": "github:baldurstod/harmony-utils",
     "pako": "^2.1.0"
   },
   "devDependencies": {

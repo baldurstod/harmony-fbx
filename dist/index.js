@@ -1167,6 +1167,385 @@ const FBX_DEFORMER_CLUSTER_VERSION = 100;
 const FBX_POSE_BIND_VERSION = 100;
 const FBX_MODELS_VERSION = 232;
 
+function exportTextFile(fbxFile) {
+    fbxFile.version;
+    let doc = [];
+    for (let child of fbxFile.childs) {
+        doc = doc.concat(exportTextRecord({ tabs: 0 }, child));
+    }
+    console.info(fbxFile.childs);
+    return doc.join('\n');
+}
+function newLine(tabs) {
+    let line = '';
+    for (let i = 0; i < tabs; ++i) {
+        line += '\t';
+    }
+    return line;
+}
+function exportTextRecord(context, fbxRecord, version) {
+    let ret = [];
+    let startLine = newLine(context.tabs);
+    startLine += `${fbxRecord.name}:`;
+    let first = true;
+    for (const property of fbxRecord.properties) {
+        //let line = newLine(context.tabs + 1);
+        //line += `${property.name}: `;
+        if (!first) {
+            startLine += ',';
+        }
+        switch (property.type) {
+            case FbxType.Int8:
+            case FbxType.Int16:
+            case FbxType.Int32:
+            case FbxType.Int64:
+            case FbxType.Float:
+            case FbxType.Double:
+                if (first) {
+                    startLine += ' ';
+                }
+                startLine += property.value;
+                break;
+            case FbxType.String:
+                startLine += ' ';
+                if (typeof property.value === 'string') {
+                    startLine += `"${property.value.replaceAll('\"', '\\\"')}"`;
+                }
+                else {
+                    startLine += `"${property.value.className.replaceAll('\"', '\\\"')}::${property.value.name.replaceAll('\"', '\\\"')}"`;
+                }
+                break;
+            default:
+                console.error(`unknown property type: ${property.type}`);
+                startLine += 'error';
+                break;
+        }
+        first = false;
+    }
+    const writeChilds = fbxRecord.childs.size || !fbxRecord.properties.size;
+    if (writeChilds) {
+        startLine += ' {';
+    }
+    ret.push(startLine);
+    for (const child of fbxRecord.childs) {
+        ret = ret.concat(exportTextRecord({ tabs: context.tabs + 1 }, child));
+        //let line = newLine(context.tabs + 1);
+    }
+    if (writeChilds) {
+        let endLine = newLine(context.tabs);
+        endLine += '}';
+        ret.push(endLine);
+    }
+    return ret;
+}
+
+/**
+ * Import a text file and create a FBX File.
+ * @param file The file to import.
+ * @param context An optional object. The error key will be populated in case of failure.
+ * @returns The FBX file or null if it fails to load
+ */
+async function importTextFile(file, context = {}) {
+    //const t = await readFileAsText(file);
+    //console.log('file text:', file);
+    const tokenIterator = getNextToken(file);
+    let parentProperty = { name: '', subProperties: [], values: [] };
+    let currentProperty;
+    const propertyStack = [parentProperty];
+    //let currentValue: Value = {};
+    let value = null;
+    for (const token of tokenIterator) {
+        //console.log(token);
+        switch (token) {
+            case FbxToken.Comma:
+                if (currentProperty && value !== null) {
+                    currentProperty.values.push(value);
+                    value = null;
+                }
+                break;
+            case FbxToken.Eol:
+                if (currentProperty && value !== null) {
+                    //console.info('eol', value);
+                    currentProperty.values.push(value);
+                    value = null;
+                }
+                break;
+            case FbxToken.OpenCurlyBrace:
+                if (parentProperty) {
+                    /*
+                    let property: Property = { name: value, subProperties: [], values: [] };
+                    currentProperty.subProperties.push(property);
+                    currentProperty = property;
+                    */
+                    propertyStack.push(parentProperty);
+                    parentProperty = currentProperty;
+                    //console.info(property);
+                }
+                /*
+                if (currentProperty) {
+                    currentProperty.values.push(value);
+                }
+                */
+                break;
+            case FbxToken.CloseCurlyBrace:
+                currentProperty = parentProperty;
+                parentProperty = propertyStack.pop();
+                //console.info('CloseCurlyBrace', 'p', parentProperty, 'c', currentProperty);
+                break;
+            case FbxToken.Colon:
+                if (value !== null) {
+                    currentProperty = { name: value, subProperties: [], values: [] };
+                    parentProperty?.subProperties.push(currentProperty);
+                    value = null;
+                }
+                /*
+                if (currentProperty) {
+                    currentProperty.name = value;
+                    value = '';
+                }
+                */
+                /*
+                if (currentProperty) {
+                    let property: Property = { name: value, subProperties: [], values: [] };
+                    currentProperty.subProperties.push(property);
+                    currentProperty = property;
+                    propertyStack.push(currentProperty);
+                }
+                */
+                break;
+            default:
+                value = token;
+                //console.info(value);
+                break;
+        }
+    }
+    JSON.stringify(propertyStack);
+    /*
+    fs.writeFile('./propertyStack.json', s, err => {
+        if (err) {
+            console.error(err);
+        } else {
+            // file written successfully
+        }
+    });
+    */
+    console.info(parentProperty, propertyStack.length);
+    return null;
+}
+var FbxToken;
+(function (FbxToken) {
+    FbxToken[FbxToken["OpenCurlyBrace"] = 1] = "OpenCurlyBrace";
+    FbxToken[FbxToken["CloseCurlyBrace"] = 2] = "CloseCurlyBrace";
+    FbxToken[FbxToken["Colon"] = 3] = "Colon";
+    FbxToken[FbxToken["Comma"] = 4] = "Comma";
+    FbxToken[FbxToken["Eol"] = 5] = "Eol";
+    /*
+    Add,
+    Subtract,
+    Multiply,
+    Divide,
+    And,
+    Or,
+    Not,
+    Equal,
+    NotEqual,
+    Less,
+    LessEqual,
+    Greater,
+    GreaterEqual,
+    LineComment,
+    */
+    //EOF,
+})(FbxToken || (FbxToken = {}));
+function* getNextChar(wgsl) {
+    wgsl.length;
+    for (const c of wgsl) {
+        yield c;
+    }
+    return null;
+}
+class TokenIterator {
+    #charIterator;
+    #stack = [];
+    constructor(source) {
+        this.#charIterator = getNextChar(source);
+    }
+    [Symbol.iterator]() {
+        return {
+            next: () => {
+                if (this.#stack.length > 0) {
+                    return { value: this.#stack.pop(), done: false };
+                }
+                const next = this.#charIterator.next().value;
+                if (next !== null) {
+                    return { value: next, done: false };
+                }
+                else {
+                    return { value: null, done: true };
+                }
+            }
+        };
+    }
+    ;
+    /**
+     * Peek the next character.
+     */
+    peek() {
+        const next = this.#charIterator.next().value;
+        if (next !== null) {
+            this.#stack.push(next);
+        }
+        return next;
+    }
+    /**
+     * Discard the next character
+     * Only discard the characters obtained with peek()
+     */
+    discard() {
+        if (this.#stack.length > 0) {
+            --this.#stack.length;
+        }
+    }
+}
+function* getNextToken(source) {
+    source.length;
+    let lineComment = false;
+    let instring = false;
+    //let stringLiteral = false;
+    let literal = false;
+    let literalString = '';
+    const charIterator = new TokenIterator(source);
+    for (const char of charIterator) {
+        //if (literal && (char == '(' || char == ')' || char == '<' || char == '>' || char == ':' || char == ';' || char == ',' || char == '\n' || char == '\r' || char == '/' || char == ' ' || char == '\t')) {
+        if (char == '\n' || char == '\r') {
+            lineComment = false;
+        }
+        if (lineComment) {
+            continue;
+        }
+        if (instring && char != '"') {
+            literalString += char;
+            continue;
+        }
+        if (literal && (char == '{' || char == '}' || char == ':' || char == ';' || char == ',' || char == '\n' || char == '\r' || char == ' ' || char == '\t')) {
+            // Terminate and emit the string
+            yield literalString;
+            literal = false;
+            literalString = '';
+        }
+        switch (char) {
+            case '"':
+                if (literal) {
+                    yield literalString;
+                    literal = false;
+                    instring = false;
+                    literalString = '';
+                }
+                else {
+                    literal = true;
+                    instring = true;
+                    literalString = '';
+                }
+                break;
+            case '{':
+                yield FbxToken.OpenCurlyBrace;
+                break;
+            case '}':
+                yield FbxToken.CloseCurlyBrace;
+                break;
+            case ',':
+                yield FbxToken.Comma;
+                break;
+            case ':':
+                yield FbxToken.Colon;
+                break;
+            /*
+            case '+':
+                yield FbxToken.Add;
+                break;
+            case '-':
+                yield FbxToken.Subtract;
+                break;
+            case '*':
+                yield FbxToken.Multiply;
+                break;
+            */
+            case ';':
+                lineComment = true;
+                break;
+            /*
+            case '/':
+                if (charIterator.peek() == '/') {
+                    return;
+                } else {
+                    yield FbxToken.Divide;
+                }
+                break;
+            case '&':
+                if (charIterator.peek() == '&') {
+                    charIterator.discard();
+                    yield FbxToken.And;
+                }
+                break;
+            case '|':
+                if (charIterator.peek() == '|') {
+                    charIterator.discard();
+                    yield FbxToken.Or;
+                }
+                break;
+            case '!':
+                if (charIterator.peek() == '=') {
+                    charIterator.discard();
+                    yield FbxToken.NotEqual;
+                } else {
+                    yield FbxToken.Not;
+                }
+                break;
+            case '=':
+                if (charIterator.peek() == '=') {
+                    charIterator.discard();
+                    yield FbxToken.Equal;
+                }
+                break;
+            case '<':
+                if (charIterator.peek() == '=') {
+                    charIterator.discard();
+                    yield FbxToken.LessEqual;
+                } else {
+                    yield FbxToken.Less;
+                }
+                break;
+            case '>':
+                if (charIterator.peek() == '=') {
+                    charIterator.discard();
+                    yield FbxToken.GreaterEqual;
+                } else {
+                    yield FbxToken.Greater;
+                }
+                break;
+            */
+            case ' ':
+            case '\t':
+                break;
+            case '\r':
+                if (charIterator.peek() == '\n') {
+                    charIterator.discard();
+                }
+                yield FbxToken.Eol;
+            case '\n':
+                yield FbxToken.Eol;
+                break;
+            default:
+                literal = true;
+                literalString += char;
+                break;
+        }
+    }
+    if (literalString != '') {
+        yield literalString;
+    }
+}
+
 class FBXRecord {
     #name = '';
     #childs = new Set();
@@ -1334,19 +1713,25 @@ function createRawProperty(value /*TODO: better type*/) {
 function createStringProperty(value) {
     return new FBXRecordProperty(null, FBX_DATA_TYPE_STRING, value);
 }
+function createNameClassProperty(name, className) {
+    return new FBXRecordProperty(null, FbxType.String, { name, className });
+}
 
 const _TIME_ID = '1970-01-01 10:00:00:000';
 const _FILE_ID = new Uint8Array([0x28, 0xb3, 0x2a, 0xeb, 0xb6, 0x24, 0xcc, 0xc2, 0xbf, 0xc8, 0xb0, 0x2a, 0xa9, 0x2b, 0xfc, 0xf1]);
 const _FOOT_ID = new Uint8Array([0xfa, 0xbc, 0xab, 0x09, 0xd0, 0xc8, 0xd4, 0x66, 0xb1, 0x76, 0xfb, 0x83, 0x1c, 0xf7, 0x26, 0x7e]);
 const FBX_FOOTER2 = '\xf8\x5a\x8c\x6a\xde\xf5\xd9\x7e\xec\xe9\x0c\xe3\x75\x8f\x29\x0b';
 class FBXExporter {
-    exportBinary(fbxFile) {
+    static exportBinary(fbxFile) {
         checkFile(fbxFile);
         let version = fbxFile.version;
         let size = getFileSize(fbxFile, version);
-        //console.log('File Size: ', size);
         let writer = new BinaryReader(new Uint8Array(size));
         return exportBinaryFile(writer, fbxFile);
+    }
+    static exportText(fbxFile) {
+        checkFile(fbxFile);
+        return exportTextFile(fbxFile);
     }
 }
 function checkFile(fbxFile) {
@@ -1456,8 +1841,16 @@ function exportRecordProperty(writer, fbxProperty) {
             writer.setBytes(fbxProperty.value);
             break;
         case FBX_DATA_TYPE_STRING:
-            writer.setUint32(fbxProperty.value.length);
-            writer.setString(fbxProperty.value);
+            if (typeof fbxProperty.value === 'string') {
+                writer.setUint32(fbxProperty.value.length);
+                writer.setString(fbxProperty.value);
+            }
+            else {
+                // Name / class coumpound
+                const value = fbxProperty.value.name + '\x00\x01' + fbxProperty.value.className;
+                writer.setUint32(value.length);
+                writer.setString(value);
+            }
             break;
         case FBX_DATA_TYPE_ARRAY_INT_8:
         case FBX_DATA_TYPE_ARRAY_DOUBLE:
@@ -1546,10 +1939,22 @@ function getRecordPropertiesSize(fbxRecord) {
                 size += FBX_DATA_LEN.get(property.type);
                 break;
             case FBX_DATA_TYPE_RAW:
-            case FBX_DATA_TYPE_STRING:
                 ++size; //Typecode
                 size += 4; //string len
                 size += property.value.length;
+                break;
+            case FBX_DATA_TYPE_STRING:
+                if (typeof property.value === 'string') {
+                    ++size; //Typecode
+                    size += 4; //string len
+                    size += property.value.length;
+                }
+                else {
+                    // Name / class coumpound
+                    ++size; //Typecode
+                    size += 4; //string len
+                    size += property.value.name.length + property.value.className.length + 2 /* Add :: */;
+                }
                 break;
             case FBX_DATA_TYPE_ARRAY_INT_8:
             case FBX_DATA_TYPE_ARRAY_DOUBLE:
@@ -1621,17 +2026,13 @@ class FBXFile {
 }
 
 class FBXImporter extends EventTarget {
-    //#reader;
-    constructor() {
-        super();
-    }
-    parse(buffer) {
-        let reader = new BinaryReader(buffer);
+    static parse(file) {
+        let reader = new BinaryReader(file);
         if (FBXImporter.#isBinary(reader)) {
             return FBXImporter.#parseBinary(reader);
         }
         else {
-            return FBXImporter.#parseText(reader);
+            return FBXImporter.#parseText(file);
         }
     }
     static #isBinary(reader) {
@@ -1657,8 +2058,8 @@ class FBXImporter extends EventTarget {
         }
         return file;
     }
-    static #parseText(reader) {
-        throw 'Code parseText';
+    static #parseText(file) {
+        importTextFile(file);
     }
 }
 function parseBinaryRecord(reader, version7500, tabLevel) {
@@ -1831,9 +2232,11 @@ function createFBXRecord(name, options /*TODO: improve type*/) {
     }
     return fbxRecord;
 }
-function fbxNameClass(name, className) {
+/*
+export function fbxNameClass(name: string, className: string) {
     return name + '\x00\x01' + className;
 }
+*/
 function createFBXRecordSingle(name, type, value) {
     let fbxRecord = new FBXRecord(name);
     fbxRecord.addProperty(new FBXRecordProperty(null, type, value));
@@ -2026,7 +2429,7 @@ function createHeaderExtensionRecord(fbxFile, creator, appVendor, appName, appVe
             createFBXRecordSingleString('Creator', creator),
             createFBXRecord('SceneInfo', {
                 properties: [
-                    createStringProperty(fbxNameClass('GlobalInfo', 'SceneInfo')),
+                    createNameClassProperty('GlobalInfo', 'SceneInfo'),
                     createStringProperty('UserData'),
                 ],
                 childs: [
@@ -2716,7 +3119,7 @@ function fbxNodeToRecord(fbxNode, type = '') {
         ],
         properties: [
             createInt64Property(fbxNode.id), //TODO
-            createStringProperty(fbxNode.name + '\x00\x01Model'),
+            createNameClassProperty(fbxNode.name, 'Model'),
             createStringProperty(type),
         ],
     });
@@ -3582,4 +3985,4 @@ class FBXTakeInfo {
     }
 }
 
-export { FBXAnimCurveKey, FBXAnimCurveNode, FBXAnimLayer, FBXAnimStack, FBXAxisSystem, FBXBone, FBXCamera, FBXCluster, FBXExporter, FBXFile, FBXGlobalSettings, FBXImporter, FBXLayer, FBXLayerElementMaterial, FBXManager, FBXMesh, FBXNode, FBXPose, FBXScene, FBXSkeleton, FBXSkin, FBXSurfaceLambert, FBXSurfaceMaterial, FBXSurfacePhong, FBXTakeInfo, FBXTexture, FBXTime, FBXTimeSpan, FBXVideo, FBX_BINARY_MAGIC, FBX_DATA_LEN, FBX_DATA_TYPE_ARRAY_DOUBLE, FBX_DATA_TYPE_ARRAY_FLOAT, FBX_DATA_TYPE_ARRAY_INT_32, FBX_DATA_TYPE_ARRAY_INT_64, FBX_DATA_TYPE_ARRAY_INT_8, FBX_DATA_TYPE_DOUBLE, FBX_DATA_TYPE_FLOAT, FBX_DATA_TYPE_INT_16, FBX_DATA_TYPE_INT_32, FBX_DATA_TYPE_INT_64, FBX_DATA_TYPE_INT_8, FBX_DATA_TYPE_RAW, FBX_DATA_TYPE_STRING, FBX_DEFORMER_CLUSTER_VERSION, FBX_DEFORMER_SKIN_VERSION, FBX_GEOMETRY_BINORMAL_VERSION, FBX_GEOMETRY_LAYER_VERSION, FBX_GEOMETRY_MATERIAL_VERSION, FBX_GEOMETRY_NORMAL_VERSION, FBX_GEOMETRY_TANGENT_VERSION, FBX_GEOMETRY_UV_VERSION, FBX_GEOMETRY_VERSION, FBX_HEADER_VERSION, FBX_INHERIT_TYPE_CHILD_ROTATION_FIRST, FBX_INHERIT_TYPE_PARENT_SCALING_FIRST, FBX_INHERIT_TYPE_PARENT_SCALING_IGNORED, FBX_KTIME, FBX_MAPPING_MODE_ALL_SAME, FBX_MAPPING_MODE_CONTROL_POINT, FBX_MAPPING_MODE_EDGE, FBX_MAPPING_MODE_NONE, FBX_MAPPING_MODE_POLYGON, FBX_MAPPING_MODE_POLYGON_VERTEX, FBX_MATERIAL_VERSION, FBX_MODELS_VERSION, FBX_NODE_ATTRIBUTE_TYPE_BOUNDARY, FBX_NODE_ATTRIBUTE_TYPE_CACHED_EFFECT, FBX_NODE_ATTRIBUTE_TYPE_CAMERA, FBX_NODE_ATTRIBUTE_TYPE_CAMERA_STEREO, FBX_NODE_ATTRIBUTE_TYPE_CAMERA_SWITCHER, FBX_NODE_ATTRIBUTE_TYPE_LIGHT, FBX_NODE_ATTRIBUTE_TYPE_LOD_GROUP, FBX_NODE_ATTRIBUTE_TYPE_MARKER, FBX_NODE_ATTRIBUTE_TYPE_MESH, FBX_NODE_ATTRIBUTE_TYPE_NULL, FBX_NODE_ATTRIBUTE_TYPE_NURBS, FBX_NODE_ATTRIBUTE_TYPE_NURBS_CURVE, FBX_NODE_ATTRIBUTE_TYPE_NURBS_SURFACE, FBX_NODE_ATTRIBUTE_TYPE_OPTICAL_MARKER, FBX_NODE_ATTRIBUTE_TYPE_OPTICAL_REFERENCE, FBX_NODE_ATTRIBUTE_TYPE_PATCH, FBX_NODE_ATTRIBUTE_TYPE_SHAPE, FBX_NODE_ATTRIBUTE_TYPE_SKELETON, FBX_NODE_ATTRIBUTE_TYPE_SUB_DIV, FBX_NODE_ATTRIBUTE_TYPE_TRIM_NURBS_SURFACE, FBX_NODE_ATTRIBUTE_TYPE_UNKNOWN, FBX_POSE_BIND_VERSION, FBX_PROJECTION_TYPE_ORTHOGONAL, FBX_PROJECTION_TYPE_PERSPECTIVE, FBX_PROPERTY_FLAG_ANIMATABLE, FBX_PROPERTY_FLAG_ANIMATED, FBX_PROPERTY_FLAG_HIDDEN, FBX_PROPERTY_FLAG_IMPORTED, FBX_PROPERTY_FLAG_LOCKED_ALL, FBX_PROPERTY_FLAG_LOCKED_MEMBER_0, FBX_PROPERTY_FLAG_LOCKED_MEMBER_1, FBX_PROPERTY_FLAG_LOCKED_MEMBER_2, FBX_PROPERTY_FLAG_LOCKED_MEMBER_3, FBX_PROPERTY_FLAG_MUTED_ALL, FBX_PROPERTY_FLAG_MUTED_MEMBER_0, FBX_PROPERTY_FLAG_MUTED_MEMBER_1, FBX_PROPERTY_FLAG_MUTED_MEMBER_2, FBX_PROPERTY_FLAG_MUTED_MEMBER_3, FBX_PROPERTY_FLAG_NONE, FBX_PROPERTY_FLAG_NOT_SAVABLE, FBX_PROPERTY_FLAG_STATIC, FBX_PROPERTY_FLAG_USER_DEFINED, FBX_PROPERTY_TYPE_BOOL, FBX_PROPERTY_TYPE_COLOR_3, FBX_PROPERTY_TYPE_COMPOUND, FBX_PROPERTY_TYPE_DOUBLE, FBX_PROPERTY_TYPE_DOUBLE_3, FBX_PROPERTY_TYPE_ENUM, FBX_PROPERTY_TYPE_STRING, FBX_PROPERTY_TYPE_TIME, FBX_RECORD_NAME_CONNECTIONS, FBX_RECORD_NAME_CREATOR, FBX_RECORD_NAME_OBJECTS, FBX_RECORD_NAME_REFERENCES, FBX_RECORD_NAME_TAKES, FBX_REFERENCE_MODE_DIRECT, FBX_REFERENCE_MODE_INDEX, FBX_REFERENCE_MODE_INDEX_TO_DIRECT, FBX_SCENEINFO_VERSION, FBX_SKELETON_TYPE_EFFECTOR, FBX_SKELETON_TYPE_LIMB, FBX_SKELETON_TYPE_LIMB_NODE, FBX_SKELETON_TYPE_ROOT, FBX_SKINNING_TYPE_BLEND, FBX_SKINNING_TYPE_DUAL_QUATERNION, FBX_SKINNING_TYPE_LINEAR, FBX_SKINNING_TYPE_RIGID, FBX_TC_DAY, FBX_TC_HOUR, FBX_TC_LEGACY_MILLISECOND, FBX_TC_LEGACY_SECOND, FBX_TC_MILLISECOND, FBX_TC_MINUTE, FBX_TC_SECOND, FBX_TEMPLATES_VERSION, FBX_TEXTURE_VERSION, FBX_TIME_MODE_CUSTOM, FBX_TIME_MODE_DEFAULT, FBX_TIME_MODE_FILM_FULL_FRAME, FBX_TIME_MODE_FRAMES, FBX_TIME_MODE_FRAMES_100, FBX_TIME_MODE_FRAMES_1000, FBX_TIME_MODE_FRAMES_119_88, FBX_TIME_MODE_FRAMES_120, FBX_TIME_MODE_FRAMES_24, FBX_TIME_MODE_FRAMES_30, FBX_TIME_MODE_FRAMES_30_DROP, FBX_TIME_MODE_FRAMES_48, FBX_TIME_MODE_FRAMES_50, FBX_TIME_MODE_FRAMES_59_94, FBX_TIME_MODE_FRAMES_60, FBX_TIME_MODE_FRAMES_72, FBX_TIME_MODE_FRAMES_96, FBX_TIME_MODE_NTSC_DROP_FRAME, FBX_TIME_MODE_NTSC_FULL_FRAME, FBX_TIME_MODE_PAL, FBX_TIME_PROTOCOL_DEFAULT, FBX_TIME_PROTOCOL_FRAME_COUNT, FBX_TIME_PROTOCOL_SMPTE, FBX_TYPE_BLOB, FBX_TYPE_BOOL, FBX_TYPE_CHAR, FBX_TYPE_COUNT, FBX_TYPE_DATE_TIME, FBX_TYPE_DISTANCE, FBX_TYPE_DOUBLE, FBX_TYPE_DOUBLE2, FBX_TYPE_DOUBLE3, FBX_TYPE_DOUBLE4, FBX_TYPE_DOUBLE4x4, FBX_TYPE_ENUM, FBX_TYPE_ENUM_M, FBX_TYPE_FLOAT, FBX_TYPE_HALF_FLOAT, FBX_TYPE_INT, FBX_TYPE_LONG_LONG, FBX_TYPE_REFERENCE, FBX_TYPE_SHORT, FBX_TYPE_STRING, FBX_TYPE_TIME, FBX_TYPE_UNDEFINED, FBX_TYPE_U_CHAR, FBX_TYPE_U_INT, FBX_TYPE_U_LONG_LONG, FBX_TYPE_U_SHORT, FbxPropertyType, FbxType, MappingMode, ReferenceMode, RotationOrder, SkeletonType, TimeMode, TimeProtocol, createDefinitionsRecord, createEmptyFile, createFBXRecord, createFBXRecordDoubleArray, createFBXRecordFloatArray, createFBXRecordInt32Array, createFBXRecordInt64Array, createFBXRecordMultipleBytes, createFBXRecordMultipleDouble, createFBXRecordMultipleFloat, createFBXRecordMultipleInt64, createFBXRecordMultipleStrings, createFBXRecordSingle, createFBXRecordSingleBytes, createFBXRecordSingleDouble, createFBXRecordSingleFloat, createFBXRecordSingleInt32, createFBXRecordSingleInt64, createFBXRecordSingleInt8, createFBXRecordSingleString, createHeaderExtensionRecord, createTakesRecord, fbxNameClass, fbxSceneToFBXFile };
+export { FBXAnimCurveKey, FBXAnimCurveNode, FBXAnimLayer, FBXAnimStack, FBXAxisSystem, FBXBone, FBXCamera, FBXCluster, FBXExporter, FBXFile, FBXGlobalSettings, FBXImporter, FBXLayer, FBXLayerElementMaterial, FBXManager, FBXMesh, FBXNode, FBXPose, FBXScene, FBXSkeleton, FBXSkin, FBXSurfaceLambert, FBXSurfaceMaterial, FBXSurfacePhong, FBXTakeInfo, FBXTexture, FBXTime, FBXTimeSpan, FBXVideo, FBX_BINARY_MAGIC, FBX_DATA_LEN, FBX_DATA_TYPE_ARRAY_DOUBLE, FBX_DATA_TYPE_ARRAY_FLOAT, FBX_DATA_TYPE_ARRAY_INT_32, FBX_DATA_TYPE_ARRAY_INT_64, FBX_DATA_TYPE_ARRAY_INT_8, FBX_DATA_TYPE_DOUBLE, FBX_DATA_TYPE_FLOAT, FBX_DATA_TYPE_INT_16, FBX_DATA_TYPE_INT_32, FBX_DATA_TYPE_INT_64, FBX_DATA_TYPE_INT_8, FBX_DATA_TYPE_RAW, FBX_DATA_TYPE_STRING, FBX_DEFORMER_CLUSTER_VERSION, FBX_DEFORMER_SKIN_VERSION, FBX_GEOMETRY_BINORMAL_VERSION, FBX_GEOMETRY_LAYER_VERSION, FBX_GEOMETRY_MATERIAL_VERSION, FBX_GEOMETRY_NORMAL_VERSION, FBX_GEOMETRY_TANGENT_VERSION, FBX_GEOMETRY_UV_VERSION, FBX_GEOMETRY_VERSION, FBX_HEADER_VERSION, FBX_INHERIT_TYPE_CHILD_ROTATION_FIRST, FBX_INHERIT_TYPE_PARENT_SCALING_FIRST, FBX_INHERIT_TYPE_PARENT_SCALING_IGNORED, FBX_KTIME, FBX_MAPPING_MODE_ALL_SAME, FBX_MAPPING_MODE_CONTROL_POINT, FBX_MAPPING_MODE_EDGE, FBX_MAPPING_MODE_NONE, FBX_MAPPING_MODE_POLYGON, FBX_MAPPING_MODE_POLYGON_VERTEX, FBX_MATERIAL_VERSION, FBX_MODELS_VERSION, FBX_NODE_ATTRIBUTE_TYPE_BOUNDARY, FBX_NODE_ATTRIBUTE_TYPE_CACHED_EFFECT, FBX_NODE_ATTRIBUTE_TYPE_CAMERA, FBX_NODE_ATTRIBUTE_TYPE_CAMERA_STEREO, FBX_NODE_ATTRIBUTE_TYPE_CAMERA_SWITCHER, FBX_NODE_ATTRIBUTE_TYPE_LIGHT, FBX_NODE_ATTRIBUTE_TYPE_LOD_GROUP, FBX_NODE_ATTRIBUTE_TYPE_MARKER, FBX_NODE_ATTRIBUTE_TYPE_MESH, FBX_NODE_ATTRIBUTE_TYPE_NULL, FBX_NODE_ATTRIBUTE_TYPE_NURBS, FBX_NODE_ATTRIBUTE_TYPE_NURBS_CURVE, FBX_NODE_ATTRIBUTE_TYPE_NURBS_SURFACE, FBX_NODE_ATTRIBUTE_TYPE_OPTICAL_MARKER, FBX_NODE_ATTRIBUTE_TYPE_OPTICAL_REFERENCE, FBX_NODE_ATTRIBUTE_TYPE_PATCH, FBX_NODE_ATTRIBUTE_TYPE_SHAPE, FBX_NODE_ATTRIBUTE_TYPE_SKELETON, FBX_NODE_ATTRIBUTE_TYPE_SUB_DIV, FBX_NODE_ATTRIBUTE_TYPE_TRIM_NURBS_SURFACE, FBX_NODE_ATTRIBUTE_TYPE_UNKNOWN, FBX_POSE_BIND_VERSION, FBX_PROJECTION_TYPE_ORTHOGONAL, FBX_PROJECTION_TYPE_PERSPECTIVE, FBX_PROPERTY_FLAG_ANIMATABLE, FBX_PROPERTY_FLAG_ANIMATED, FBX_PROPERTY_FLAG_HIDDEN, FBX_PROPERTY_FLAG_IMPORTED, FBX_PROPERTY_FLAG_LOCKED_ALL, FBX_PROPERTY_FLAG_LOCKED_MEMBER_0, FBX_PROPERTY_FLAG_LOCKED_MEMBER_1, FBX_PROPERTY_FLAG_LOCKED_MEMBER_2, FBX_PROPERTY_FLAG_LOCKED_MEMBER_3, FBX_PROPERTY_FLAG_MUTED_ALL, FBX_PROPERTY_FLAG_MUTED_MEMBER_0, FBX_PROPERTY_FLAG_MUTED_MEMBER_1, FBX_PROPERTY_FLAG_MUTED_MEMBER_2, FBX_PROPERTY_FLAG_MUTED_MEMBER_3, FBX_PROPERTY_FLAG_NONE, FBX_PROPERTY_FLAG_NOT_SAVABLE, FBX_PROPERTY_FLAG_STATIC, FBX_PROPERTY_FLAG_USER_DEFINED, FBX_PROPERTY_TYPE_BOOL, FBX_PROPERTY_TYPE_COLOR_3, FBX_PROPERTY_TYPE_COMPOUND, FBX_PROPERTY_TYPE_DOUBLE, FBX_PROPERTY_TYPE_DOUBLE_3, FBX_PROPERTY_TYPE_ENUM, FBX_PROPERTY_TYPE_STRING, FBX_PROPERTY_TYPE_TIME, FBX_RECORD_NAME_CONNECTIONS, FBX_RECORD_NAME_CREATOR, FBX_RECORD_NAME_OBJECTS, FBX_RECORD_NAME_REFERENCES, FBX_RECORD_NAME_TAKES, FBX_REFERENCE_MODE_DIRECT, FBX_REFERENCE_MODE_INDEX, FBX_REFERENCE_MODE_INDEX_TO_DIRECT, FBX_SCENEINFO_VERSION, FBX_SKELETON_TYPE_EFFECTOR, FBX_SKELETON_TYPE_LIMB, FBX_SKELETON_TYPE_LIMB_NODE, FBX_SKELETON_TYPE_ROOT, FBX_SKINNING_TYPE_BLEND, FBX_SKINNING_TYPE_DUAL_QUATERNION, FBX_SKINNING_TYPE_LINEAR, FBX_SKINNING_TYPE_RIGID, FBX_TC_DAY, FBX_TC_HOUR, FBX_TC_LEGACY_MILLISECOND, FBX_TC_LEGACY_SECOND, FBX_TC_MILLISECOND, FBX_TC_MINUTE, FBX_TC_SECOND, FBX_TEMPLATES_VERSION, FBX_TEXTURE_VERSION, FBX_TIME_MODE_CUSTOM, FBX_TIME_MODE_DEFAULT, FBX_TIME_MODE_FILM_FULL_FRAME, FBX_TIME_MODE_FRAMES, FBX_TIME_MODE_FRAMES_100, FBX_TIME_MODE_FRAMES_1000, FBX_TIME_MODE_FRAMES_119_88, FBX_TIME_MODE_FRAMES_120, FBX_TIME_MODE_FRAMES_24, FBX_TIME_MODE_FRAMES_30, FBX_TIME_MODE_FRAMES_30_DROP, FBX_TIME_MODE_FRAMES_48, FBX_TIME_MODE_FRAMES_50, FBX_TIME_MODE_FRAMES_59_94, FBX_TIME_MODE_FRAMES_60, FBX_TIME_MODE_FRAMES_72, FBX_TIME_MODE_FRAMES_96, FBX_TIME_MODE_NTSC_DROP_FRAME, FBX_TIME_MODE_NTSC_FULL_FRAME, FBX_TIME_MODE_PAL, FBX_TIME_PROTOCOL_DEFAULT, FBX_TIME_PROTOCOL_FRAME_COUNT, FBX_TIME_PROTOCOL_SMPTE, FBX_TYPE_BLOB, FBX_TYPE_BOOL, FBX_TYPE_CHAR, FBX_TYPE_COUNT, FBX_TYPE_DATE_TIME, FBX_TYPE_DISTANCE, FBX_TYPE_DOUBLE, FBX_TYPE_DOUBLE2, FBX_TYPE_DOUBLE3, FBX_TYPE_DOUBLE4, FBX_TYPE_DOUBLE4x4, FBX_TYPE_ENUM, FBX_TYPE_ENUM_M, FBX_TYPE_FLOAT, FBX_TYPE_HALF_FLOAT, FBX_TYPE_INT, FBX_TYPE_LONG_LONG, FBX_TYPE_REFERENCE, FBX_TYPE_SHORT, FBX_TYPE_STRING, FBX_TYPE_TIME, FBX_TYPE_UNDEFINED, FBX_TYPE_U_CHAR, FBX_TYPE_U_INT, FBX_TYPE_U_LONG_LONG, FBX_TYPE_U_SHORT, FbxPropertyType, FbxType, MappingMode, ReferenceMode, RotationOrder, SkeletonType, TimeMode, TimeProtocol, createDefinitionsRecord, createEmptyFile, createFBXRecord, createFBXRecordDoubleArray, createFBXRecordFloatArray, createFBXRecordInt32Array, createFBXRecordInt64Array, createFBXRecordMultipleBytes, createFBXRecordMultipleDouble, createFBXRecordMultipleFloat, createFBXRecordMultipleInt64, createFBXRecordMultipleStrings, createFBXRecordSingle, createFBXRecordSingleBytes, createFBXRecordSingleDouble, createFBXRecordSingleFloat, createFBXRecordSingleInt32, createFBXRecordSingleInt64, createFBXRecordSingleInt8, createFBXRecordSingleString, createHeaderExtensionRecord, createTakesRecord, exportTextFile, fbxSceneToFBXFile, importTextFile };

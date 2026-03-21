@@ -24,6 +24,7 @@ export default [
 			'gl-matrix',
 			'harmony-binary-reader',
 			'pako',
+			'harmony-utils',
 		],
 	},
 ];

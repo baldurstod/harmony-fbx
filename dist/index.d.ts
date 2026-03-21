@@ -46,6 +46,8 @@ export declare function createHeaderExtensionRecord(fbxFile: FBXFile, creator: s
 
 export declare function createTakesRecord(): FBXRecord;
 
+export declare function exportTextFile(fbxFile: FBXFile): string;
+
 export declare const FBX_BINARY_MAGIC = "Kaydara FBX Binary  \0";
 
 export declare const FBX_DATA_LEN: Map<FbxType, number>;
@@ -502,7 +504,8 @@ declare class FBXDocumentInfo extends FBXObject {
 }
 
 export declare class FBXExporter {
-    exportBinary(fbxFile: FBXFile): ArrayBuffer;
+    static exportBinary(fbxFile: FBXFile): ArrayBuffer;
+    static exportText(fbxFile: FBXFile): string;
 }
 
 export declare class FBXFile {
@@ -544,8 +547,7 @@ export declare class FBXGlobalSettings extends FBXObject {
 
 export declare class FBXImporter extends EventTarget {
     #private;
-    constructor();
-    parse(buffer: Uint8Array): void | FBXFile;
+    static parse(file: string): void | FBXFile;
 }
 
 export declare class FBXLayer {
@@ -603,8 +605,6 @@ export declare class FBXMesh extends FBXGeometry {
     set uvIndex(uvIndex: number[]);
     get uvIndex(): number[];
 }
-
-export declare function fbxNameClass(name: string, className: string): string;
 
 export declare class FBXNode extends FBXObject {
     #private;
@@ -689,7 +689,7 @@ declare class FBXProperty {
     set name(name: string);
     get name(): string;
     get hierarchicalName(): string;
-    get parent(): FBXObject | FBXProperty | null;
+    get parent(): FBXProperty | FBXObject | null;
     isCompound(): boolean;
     isRootProperty(): boolean;
     connectSrcObject(object: FBXObject): void;
@@ -750,7 +750,7 @@ declare class FBXRecordProperty {
     get(): any;
     set flags(flags: number);
     get flags(): number;
-    get parent(): FBXObject | FBXProperty | FBXRecordProperty | null;
+    get parent(): FBXProperty | FBXObject | FBXRecordProperty | null;
     connectSrcObject(fbxObject: FBXObject): void;
     get srcObjects(): Set<FBXObject>;
     createProperty(type: FbxType, value: any): FBXRecordProperty;
@@ -898,6 +898,18 @@ export declare class FBXVideo extends FBXObject {
     set type(type: string);
     get type(): string;
 }
+
+/**
+ * Import a text file and create a FBX File.
+ * @param file The file to import.
+ * @param context An optional object. The error key will be populated in case of failure.
+ * @returns The FBX file or null if it fails to load
+ */
+export declare function importTextFile(file: string, context?: ImportTextFileContext): Promise<FBXFile | null>;
+
+export declare type ImportTextFileContext = {
+    error?: string;
+};
 
 export declare enum MappingMode {
     None = 0,
