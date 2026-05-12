@@ -1,18 +1,19 @@
 import { BinaryReader } from 'harmony-binary-reader';
 import { inflate } from 'pako';
 import { FBX_BINARY_MAGIC, FBX_DATA_LEN, FBX_DATA_TYPE_ARRAY_DOUBLE, FBX_DATA_TYPE_ARRAY_FLOAT, FBX_DATA_TYPE_ARRAY_INT_32, FBX_DATA_TYPE_ARRAY_INT_64, FBX_DATA_TYPE_ARRAY_INT_8, FBX_DATA_TYPE_DOUBLE, FBX_DATA_TYPE_FLOAT, FBX_DATA_TYPE_INT_16, FBX_DATA_TYPE_INT_32, FBX_DATA_TYPE_INT_64, FBX_DATA_TYPE_INT_8, FBX_DATA_TYPE_RAW, FBX_DATA_TYPE_STRING, FbxType } from './constants';
+import { importTextFile } from './importer/export';
 import { FBXFile } from './model/fbxfile';
 import { FBXRecord } from './model/fbxrecord';
 import { FBXRecordProperty } from './model/fbxrecordproperty';
 
 export class FBXImporter extends EventTarget {
 
-	static parse(buffer: Uint8Array) {
-		let reader = new BinaryReader(buffer);
+	static parse(file: string) {
+		let reader = new BinaryReader(file);
 		if (FBXImporter.#isBinary(reader)) {
 			return FBXImporter.#parseBinary(reader);
 		} else {
-			return FBXImporter.#parseText(reader);
+			return FBXImporter.#parseText(file);
 		}
 	}
 
@@ -41,8 +42,8 @@ export class FBXImporter extends EventTarget {
 		return file;
 	}
 
-	static #parseText(reader: BinaryReader) {
-		throw 'Code parseText';
+	static #parseText(file: string) {
+		importTextFile(file);
 	}
 }
 

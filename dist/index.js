@@ -1170,10 +1170,12 @@ const FBX_MODELS_VERSION = 232;
 function exportTextFile(fbxFile) {
     fbxFile.version;
     let doc = [];
+    doc = doc.concat('; FBX 7.7.0 project file');
+    doc = doc.concat('; ----------------------------------------------------');
+    doc = doc.concat('');
     for (let child of fbxFile.childs) {
         doc = doc.concat(exportTextRecord({ tabs: 0 }, child));
     }
-    console.info(fbxFile.childs);
     return doc.join('\n');
 }
 function newLine(tabs) {
@@ -1206,6 +1208,31 @@ function exportTextRecord(context, fbxRecord, version) {
                 }
                 startLine += property.value;
                 break;
+            case FbxType.Int8Array:
+            case FbxType.Int32Array:
+            case FbxType.Int64Array:
+            case FbxType.DoubleArray:
+            case FbxType.FloatArray:
+                if (property.value.length === 0) {
+                    // Remove empty arrays
+                    return [];
+                }
+                startLine += ` *${property.value.length} {`;
+                ret.push(startLine);
+                startLine = newLine(context.tabs + 1) + 'a: ';
+                for (let i = 0, len = property.value.length; i < len; i++) {
+                    startLine += property.value[i];
+                    if (i < len - 1) {
+                        startLine += ',';
+                    }
+                    if (startLine.length > 2000) {
+                        ret.push(startLine);
+                        startLine = '';
+                    }
+                }
+                ret.push(startLine);
+                startLine = newLine(context.tabs) + '}';
+                break;
             case FbxType.String:
                 startLine += ' ';
                 if (typeof property.value === 'string') {
@@ -1216,9 +1243,7 @@ function exportTextRecord(context, fbxRecord, version) {
                 }
                 break;
             default:
-                console.error(`unknown property type: ${property.type}`);
-                startLine += 'error';
-                break;
+                throw new Error(`unknown property type: ${property.type}`);
         }
         first = false;
     }
@@ -1707,9 +1732,6 @@ function createInt64Property(value) {
 function createDoubleProperty(value) {
     return new FBXRecordProperty(null, FBX_DATA_TYPE_DOUBLE, value);
 }
-function createRawProperty(value /*TODO: better type*/) {
-    return new FBXRecordProperty(null, FBX_DATA_TYPE_RAW, value);
-}
 function createStringProperty(value) {
     return new FBXRecordProperty(null, FBX_DATA_TYPE_STRING, value);
 }
@@ -1717,8 +1739,6 @@ function createNameClassProperty(name, className) {
     return new FBXRecordProperty(null, FbxType.String, { name, className });
 }
 
-const _TIME_ID = '1970-01-01 10:00:00:000';
-const _FILE_ID = new Uint8Array([0x28, 0xb3, 0x2a, 0xeb, 0xb6, 0x24, 0xcc, 0xc2, 0xbf, 0xc8, 0xb0, 0x2a, 0xa9, 0x2b, 0xfc, 0xf1]);
 const _FOOT_ID = new Uint8Array([0xfa, 0xbc, 0xab, 0x09, 0xd0, 0xc8, 0xd4, 0x66, 0xb1, 0x76, 0xfb, 0x83, 0x1c, 0xf7, 0x26, 0x7e]);
 const FBX_FOOTER2 = '\xf8\x5a\x8c\x6a\xde\xf5\xd9\x7e\xec\xe9\x0c\xe3\x75\x8f\x29\x0b';
 class FBXExporter {
@@ -1740,8 +1760,8 @@ function checkFile(fbxFile) {
             fbxFile.childs.delete(child);
         }
     }
-    formatCreationTimeRecord(fbxFile);
-    formatFileIdRecord(fbxFile);
+    //formatCreationTimeRecord(fbxFile);
+    //formatFileIdRecord(fbxFile);
 }
 function exportBinaryFile(writer, fbxFile) {
     let version = fbxFile.version;
@@ -1763,22 +1783,6 @@ function exportBinaryFile(writer, fbxFile) {
     writer.skip(120);
     writer.setString(FBX_FOOTER2);
     return writer.buffer;
-}
-function formatFileIdRecord(fbxFile) {
-    let fbxRecord = fbxFile.addChild(new FBXRecord('FileId'));
-    fbxRecord.properties.clear();
-    let fbxProperty = createRawProperty(_FILE_ID);
-    fbxRecord.addProperty(fbxProperty);
-}
-function formatCreationTimeRecord(fbxFile) {
-    let fbxRecord = fbxFile.addChild(new FBXRecord('CreationTime'));
-    fbxRecord.properties.clear();
-    let dateCreated = fbxFile.dateCreated;
-    `${dateCreated.getFullYear()}-${padNumber(dateCreated.getMonth() + 1, 2)}-${padNumber(dateCreated.getDate(), 2)} ${padNumber(dateCreated.getHours(), 2)}:${padNumber(dateCreated.getMinutes(), 2)}:${padNumber(dateCreated.getSeconds(), 2)}:${padNumber(dateCreated.getMilliseconds(), 3)}`;
-    //console.log(creationTime);
-    //let fbxProperty = createStringProperty(creationTime);
-    let fbxProperty = createStringProperty(_TIME_ID);
-    fbxRecord.addProperty(fbxProperty);
 }
 function align16(offset) {
     let pad = ((offset + 15) & ~15) - offset;
@@ -1969,10 +1973,6 @@ function getRecordPropertiesSize(fbxRecord) {
         }
     }
     return size;
-}
-//const extension = new Uint8Array([0xF8, 0x5A, 0x8C, 0x6A, 0xDE, 0xF5, 0xD9, 0x7E, 0xEC, 0xE9, 0x0C, 0xE3, 0x75, 0x8F, 0x29, 0x0B]);
-function padNumber(number, targetLength) {
-    return number.toString().padStart(targetLength, '0');
 }
 function generateFooterCode(date) {
     return _FOOT_ID;
@@ -3043,7 +3043,7 @@ function fbxMeshToRecord(fbxMesh) {
         ],
         properties: [
             createInt64Property(fbxMesh.id),
-            createStringProperty(fbxMesh.name + '\x00\x01Geometry'),
+            createNameClassProperty(fbxMesh.name, 'Geometry'),
             createStringProperty('Mesh'),
         ],
     });
@@ -3365,7 +3365,7 @@ function fbxSceneToFBXFile(scene, creator = 'harmony-fbx', appVendor = 'harmony-
     let fbxFile = new FBXFile();
     fbxFile.version = 7400;
     fbxFile.addChild(createHeaderExtensionRecord(fbxFile, creator, appVendor, appName, appVersion));
-    fbxFile.addChild(createFBXRecordSingleString(FBX_RECORD_NAME_CREATOR, creator));
+    //fbxFile.addChild(createFBXRecordSingleString(FBX_RECORD_NAME_CREATOR, creator));
     fbxFile.addChild(exportFBXGlobalSettings(scene.globalSettings));
     fbxFile.addChild(exportFBXScene(scene));
     fbxFile.addChild(createFBXRecord(FBX_RECORD_NAME_REFERENCES)); //TODO ?

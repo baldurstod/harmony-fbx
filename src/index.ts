@@ -1,5 +1,6 @@
 export * from './model/export';
 export * from './exporter/export';
+export * from './importer/export';
 
 export * from './constants';
 export * from './fbxexporter';

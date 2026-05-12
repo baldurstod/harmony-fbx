@@ -689,7 +689,7 @@ declare class FBXProperty {
     set name(name: string);
     get name(): string;
     get hierarchicalName(): string;
-    get parent(): FBXProperty | FBXObject | null;
+    get parent(): FBXObject | FBXProperty | null;
     isCompound(): boolean;
     isRootProperty(): boolean;
     connectSrcObject(object: FBXObject): void;
@@ -750,7 +750,7 @@ declare class FBXRecordProperty {
     get(): any;
     set flags(flags: number);
     get flags(): number;
-    get parent(): FBXProperty | FBXObject | FBXRecordProperty | null;
+    get parent(): FBXObject | FBXProperty | FBXRecordProperty | null;
     connectSrcObject(fbxObject: FBXObject): void;
     get srcObjects(): Set<FBXObject>;
     createProperty(type: FbxType, value: any): FBXRecordProperty;
