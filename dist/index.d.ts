@@ -502,7 +502,7 @@ declare class FBXDocumentInfo extends FBXObject {
 }
 
 export declare class FBXExporter {
-    exportBinary(fbxFile: FBXFile): ArrayBuffer;
+    static exportBinary(fbxFile: FBXFile): ArrayBuffer;
 }
 
 export declare class FBXFile {
@@ -544,8 +544,7 @@ export declare class FBXGlobalSettings extends FBXObject {
 
 export declare class FBXImporter extends EventTarget {
     #private;
-    constructor();
-    parse(buffer: Uint8Array): void | FBXFile;
+    static parse(buffer: Uint8Array): void | FBXFile;
 }
 
 export declare class FBXLayer {

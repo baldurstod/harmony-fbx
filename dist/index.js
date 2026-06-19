@@ -1340,11 +1340,10 @@ const _FILE_ID = new Uint8Array([0x28, 0xb3, 0x2a, 0xeb, 0xb6, 0x24, 0xcc, 0xc2,
 const _FOOT_ID = new Uint8Array([0xfa, 0xbc, 0xab, 0x09, 0xd0, 0xc8, 0xd4, 0x66, 0xb1, 0x76, 0xfb, 0x83, 0x1c, 0xf7, 0x26, 0x7e]);
 const FBX_FOOTER2 = '\xf8\x5a\x8c\x6a\xde\xf5\xd9\x7e\xec\xe9\x0c\xe3\x75\x8f\x29\x0b';
 class FBXExporter {
-    exportBinary(fbxFile) {
+    static exportBinary(fbxFile) {
         checkFile(fbxFile);
         let version = fbxFile.version;
         let size = getFileSize(fbxFile, version);
-        //console.log('File Size: ', size);
         let writer = new BinaryReader(new Uint8Array(size));
         return exportBinaryFile(writer, fbxFile);
     }
@@ -1621,11 +1620,7 @@ class FBXFile {
 }
 
 class FBXImporter extends EventTarget {
-    //#reader;
-    constructor() {
-        super();
-    }
-    parse(buffer) {
+    static parse(buffer) {
         let reader = new BinaryReader(buffer);
         if (FBXImporter.#isBinary(reader)) {
             return FBXImporter.#parseBinary(reader);
