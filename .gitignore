@@ -2,3 +2,4 @@ dist/tsdoc-metadata.json
 node_modules/
 dist/dts/
 test/assets/old
+test/
